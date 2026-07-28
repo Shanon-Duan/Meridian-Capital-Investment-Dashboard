@@ -22,6 +22,13 @@ import { DefaultChatTransport } from "ai";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useRef, useEffect, useState } from "react";
 import { summarizeForCareTeam } from "@/lib/summary.functions";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 import {
   Conversation,
