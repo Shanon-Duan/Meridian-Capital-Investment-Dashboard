@@ -468,7 +468,7 @@ function AssistantPanel() {
   }, []);
 
   const [summary, setSummary] = useState<string | null>(null);
-  const [showSummary, setShowSummary] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const summarizeFn = useServerFn(summarizeForCareTeam);
 
   const handleSubmit = async (text: string) => {
@@ -486,7 +486,7 @@ function AssistantPanel() {
       }));
     const result = await summarizeFn({ data: { messages: history } });
     setSummary(result.summary);
-    setShowSummary(true);
+    setSummaryOpen(true);
   };
 
   return (
