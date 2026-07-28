@@ -483,7 +483,7 @@ function AssistantPanel() {
   };
 
   return (
-    <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card/40 xl:sticky xl:top-0 xl:h-screen xl:w-[420px] xl:border-l xl:border-t-0">
+    <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card/40 xl:sticky xl:top-0 xl:h-screen xl:overflow-hidden xl:w-[420px] xl:border-l xl:border-t-0">
       <div className="border-b border-border px-5 py-4">
         <div className="flex items-center gap-2">
           <div className="grid h-8 w-8 place-items-center rounded-md bg-primary/15 text-primary">
@@ -505,11 +505,11 @@ function AssistantPanel() {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col overflow-hidden px-5 pb-5">
+      <div className="flex flex-1 flex-col overflow-hidden px-5 pb-5 min-h-0">
         <SectionHeaderInline title="Conversation" />
-        <div className="mt-3 flex flex-1 flex-col overflow-hidden rounded-lg border border-border bg-background">
+        <div className="mt-3 flex flex-1 flex-col overflow-hidden rounded-lg border border-border bg-background min-h-0">
           <PromptInputProvider>
-            <Conversation className="flex-1">
+            <Conversation className="flex-1 min-h-0">
               <ConversationContent className="p-4">
                 {messages.length === 0 ? (
                   <ConversationEmptyState
