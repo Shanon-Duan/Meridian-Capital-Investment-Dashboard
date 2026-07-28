@@ -582,23 +582,21 @@ function AssistantPanel() {
           Escalate to Care Team
         </button>
 
-        {showSummary && summary && (
-          <div className="mt-4 rounded-lg border border-border bg-card p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold">Care Team Summary</p>
-              <button
-                type="button"
-                onClick={() => setShowSummary(false)}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                Hide
-              </button>
-            </div>
-            <p className="mt-2 max-h-40 overflow-y-auto text-xs leading-relaxed text-muted-foreground scrollbar-thin">
-              <MessageResponse className="text-xs text-muted-foreground">{summary}</MessageResponse>
-            </p>
-          </div>
-        )}
+        <Dialog open={summaryOpen} onOpenChange={setSummaryOpen}>
+          <DialogContent className="max-w-xl max-h-[80vh] overflow-hidden flex flex-col">
+            <DialogHeader>
+              <DialogTitle>Care Team Summary</DialogTitle>
+              <DialogDescription>
+                Clinical hand-off summary generated from the conversation with Clara.
+              </DialogDescription>
+            </DialogHeader>
+            {summary && (
+              <div className="flex-1 overflow-y-auto py-4 text-sm leading-relaxed text-foreground scrollbar-thin">
+                <MessageResponse className="text-sm text-foreground">{summary}</MessageResponse>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </aside>
   );
