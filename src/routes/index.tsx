@@ -5,7 +5,6 @@ import {
   Landmark,
   Wallet,
   ShieldCheck,
-  BadgeCheck,
   Users,
   FileBarChart,
   Settings,
@@ -56,10 +55,6 @@ type Metric = {
   delta: string;
   positive: boolean;
   sub: string;
-  compliance?: {
-    label: string;
-    detail: string;
-  };
 };
 
 const etfMetrics: Metric[] = [
@@ -69,7 +64,6 @@ const etfMetrics: Metric[] = [
     delta: "+2.14%",
     positive: true,
     sub: "vs prior close",
-    compliance: { label: "FDIC Insured", detail: "Cash sweep · Cert #34291" },
   },
   {
     label: "Net Inflows (24h)",
@@ -77,7 +71,6 @@ const etfMetrics: Metric[] = [
     delta: "+18.6%",
     positive: true,
     sub: "412 tickets",
-    compliance: { label: "FDIC Insured", detail: "Custody leg · Cert #34291" },
   },
   {
     label: "Avg Spread (bps)",
@@ -85,7 +78,6 @@ const etfMetrics: Metric[] = [
     delta: "-0.4",
     positive: true,
     sub: "SPY, IVV, VOO basket",
-    compliance: { label: "FDIC Insured", detail: "Settlement float" },
   },
 ];
 
@@ -96,7 +88,6 @@ const bondMetrics: Metric[] = [
     delta: "+0.42%",
     positive: true,
     sub: "notional par",
-    compliance: { label: "FDIC Insured", detail: "Backed by U.S. Treasury" },
   },
   {
     label: "10Y Yield",
@@ -104,7 +95,6 @@ const bondMetrics: Metric[] = [
     delta: "-3.2 bps",
     positive: true,
     sub: "since 09:30 ET",
-    compliance: { label: "FDIC Insured", detail: "Reference rate · UST curve" },
   },
   {
     label: "Auction Coverage",
@@ -112,7 +102,6 @@ const bondMetrics: Metric[] = [
     delta: "+0.14",
     positive: true,
     sub: "7Y note, today",
-    compliance: { label: "FDIC Insured", detail: "Primary dealer clearing" },
   },
 ];
 
