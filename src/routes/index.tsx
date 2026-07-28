@@ -193,11 +193,12 @@ function SideNav() {
               <li key={item.label}>
                 <a
                   href="#"
+                  aria-current={item.active ? "page" : undefined}
                   className={[
-                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                    "flex min-h-12 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                     item.active
                       ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-inner"
-                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+                      : "text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
                   ].join(" ")}
                 >
                   <Icon className="h-4 w-4" />
@@ -238,12 +239,19 @@ function CenterPanel() {
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">Investment Operations</h1>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
-            <Search className="h-4 w-4" />
+          <button
+            type="button"
+            className="flex min-h-12 items-center gap-2 rounded-md border border-border bg-card px-4 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
             <span>Search tickers, desks, tickets…</span>
-          </div>
-          <button className="grid h-9 w-9 place-items-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground">
-            <Bell className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="View notifications"
+            className="grid h-12 w-12 place-items-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Bell className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </header>
