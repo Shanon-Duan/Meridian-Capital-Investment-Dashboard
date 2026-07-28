@@ -588,7 +588,7 @@ function AssistantPanel() {
               </button>
             </div>
             <p className="mt-2 max-h-40 overflow-y-auto text-xs leading-relaxed text-muted-foreground scrollbar-thin">
-              {summary}
+              <MessageResponse className="text-xs text-muted-foreground">{summary}</MessageResponse>
             </p>
           </div>
         )}
