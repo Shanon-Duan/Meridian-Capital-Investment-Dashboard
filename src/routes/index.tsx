@@ -464,7 +464,7 @@ function AssistantPanel() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    textareaRef.current?.focus();
+    textareaRef.current?.focus({ preventScroll: true });
   }, []);
 
   const [summary, setSummary] = useState<string | null>(null);
