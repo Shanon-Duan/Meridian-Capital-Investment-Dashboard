@@ -193,11 +193,12 @@ function SideNav() {
               <li key={item.label}>
                 <a
                   href="#"
+                  aria-current={item.active ? "page" : undefined}
                   className={[
-                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                    "flex min-h-12 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                     item.active
                       ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-inner"
-                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+                      : "text-sidebar-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
                   ].join(" ")}
                 >
                   <Icon className="h-4 w-4" />
