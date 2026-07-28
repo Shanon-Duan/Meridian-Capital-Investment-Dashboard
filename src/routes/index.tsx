@@ -1,157 +1,153 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   LayoutDashboard,
-  LineChart,
-  Landmark,
-  Wallet,
-  ShieldCheck,
+  Pill,
+  Activity,
+  HeartPulse,
   Users,
-  FileBarChart,
+  FileText,
   Settings,
   Bell,
   Search,
-  ArrowUpRight,
-  ArrowDownRight,
-  TrendingUp,
+  Stethoscope,
   AlertTriangle,
-  Info,
-  CheckCircle2,
-  Activity,
+  ChevronUp,
+  ChevronDown,
+  Send,
+  Sparkles,
+  Phone,
 } from "lucide-react";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+import { useServerFn } from "@tanstack/react-start";
+import { useMemo, useRef, useEffect, useState } from "react";
+import { summarizeForCareTeam } from "@/lib/summary.functions";
+
+import {
+  Conversation,
+  ConversationContent,
+  ConversationEmptyState,
+  ConversationScrollButton,
+} from "@/components/ai-elements/conversation";
+import {
+  Message,
+  MessageContent,
+  MessageResponse,
+  MessageToolbar,
+  MessageActions,
+  MessageAction,
+} from "@/components/ai-elements/message";
+import {
+  PromptInput,
+  PromptInputTextarea,
+  PromptInputFooter,
+  PromptInputSubmit,
+  PromptInputProvider,
+} from "@/components/ai-elements/prompt-input";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Investment Operations Console — Meridian Capital" },
+      { title: "CarePulse Dashboard — Margaret Chen" },
       {
         name: "description",
         content:
-          "Monitor ETF exposure, U.S. Treasury bond positions and live operational alerts in one enterprise console.",
+          "Margaret Chen's personalized health dashboard with AI triage, medications, conditions, and symptom trends.",
       },
-      { property: "og:title", content: "Investment Operations Console — Meridian Capital" },
+      { property: "og:title", content: "CarePulse Dashboard — Margaret Chen" },
       {
         property: "og:description",
-        content: "Monitor ETF exposure, U.S. Treasury bond positions and live operational alerts in one enterprise console.",
+        content:
+          "Margaret Chen's personalized health dashboard with AI triage, medications, conditions, and symptom trends.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Dashboard,
+  component: PatientDashboard,
 });
 
 const nav = [
   { label: "Overview", icon: LayoutDashboard, active: true },
-  { label: "ETFs", icon: LineChart },
-  { label: "U.S. Bonds", icon: Landmark },
-  { label: "Portfolios", icon: Wallet },
-  { label: "Risk", icon: ShieldCheck },
-  { label: "Clients", icon: Users },
-  { label: "Reports", icon: FileBarChart },
+  { label: "Health Record", icon: FileText },
+  { label: "Medications", icon: Pill },
+  { label: "Symptoms", icon: Activity },
+  { label: "Care Team", icon: Users },
   { label: "Settings", icon: Settings },
 ];
 
-type Metric = {
-  label: string;
-  value: string;
-  delta: string;
-  positive: boolean;
-  sub: string;
+const patient = {
+  name: "Margaret Chen",
+  age: 67,
+  dob: "Mar 14, 1959",
+  pronouns: "She / her",
+  bloodType: "A+",
+  primaryDr: "Dr. Sarah Okonkwo",
+  clinic: "Harborview Internal Medicine",
+  lastVisit: "Jul 12, 2026",
+  nextVisit: "Aug 20, 2026",
 };
 
-const etfMetrics: Metric[] = [
-  {
-    label: "AUM — ETF Book",
-    value: "$48.24B",
-    delta: "+2.14%",
-    positive: true,
-    sub: "vs prior close",
-  },
-  {
-    label: "Net Inflows (24h)",
-    value: "$312.8M",
-    delta: "+18.6%",
-    positive: true,
-    sub: "412 tickets",
-  },
-  {
-    label: "Avg Spread (bps)",
-    value: "3.7",
-    delta: "-0.4",
-    positive: true,
-    sub: "SPY, IVV, VOO basket",
-  },
+const vitals = [
+  { label: "Blood glucose", value: "118", unit: "mg/dL", delta: "-12", baseline: "126", status: "good" },
+  { label: "Blood pressure", value: "132/84", unit: "mmHg", delta: "+4", baseline: "128/82", status: "elevated" },
+  { label: "Weight", value: "158", unit: "lbs", delta: "-1", baseline: "159", status: "good" },
+  { label: "Resting HR", value: "72", unit: "bpm", delta: "-2", baseline: "74", status: "good" },
 ];
 
-const bondMetrics: Metric[] = [
-  {
-    label: "UST Holdings",
-    value: "$21.06B",
-    delta: "+0.42%",
-    positive: true,
-    sub: "notional par",
-  },
-  {
-    label: "10Y Yield",
-    value: "4.318%",
-    delta: "-3.2 bps",
-    positive: true,
-    sub: "since 09:30 ET",
-  },
-  {
-    label: "Auction Coverage",
-    value: "2.61x",
-    delta: "+0.14",
-    positive: true,
-    sub: "7Y note, today",
-  },
+const medications = [
+  { name: "Metformin", dose: "500 mg", schedule: "Twice daily with meals", remaining: "18 tablets", type: "diabetes" },
+  { name: "Lisinopril", dose: "10 mg", schedule: "Once daily in the morning", remaining: "24 tablets", type: "blood pressure" },
+  { name: "Atorvastatin", dose: "20 mg", schedule: "Once daily at bedtime", remaining: "11 tablets", type: "cholesterol" },
+  { name: "Acetaminophen", dose: "500 mg", schedule: "As needed for pain", remaining: "32 tablets", type: "pain" },
 ];
 
-const alerts = [
+const conditions = [
+  { name: "Type 2 diabetes mellitus", since: "2017", control: "managed", note: "HbA1c 6.8% (Jun 2026)" },
+  { name: "Hypertension", since: "2019", control: "managed", note: "Target <130/80" },
+  { name: "Osteoarthritis (knees)", since: "2020", control: "variable", note: "Flares with weather changes" },
+];
+
+const symptoms = [
+  { date: "Jul 28", time: "09:00", symptom: "Knee stiffness", severity: 4, note: "Morning stiffness, eased after walk" },
+  { date: "Jul 27", time: "21:00", symptom: "Mild headache", severity: 3, note: "Relieved with hydration" },
+  { date: "Jul 26", time: "08:00", symptom: "Knee pain", severity: 6, note: "Worse on stairs" },
+  { date: "Jul 25", time: "14:00", symptom: "Fatigue", severity: 5, note: "After skipped lunch" },
+  { date: "Jul 24", time: "10:00", symptom: "Knee stiffness", severity: 3, note: "Improved by midday" },
+  { date: "Jul 23", time: "16:00", symptom: "Dizziness", severity: 2, note: "Brief, standing up quickly" },
+  { date: "Jul 22", time: "08:00", symptom: "Knee pain", severity: 5, note: "Baseline for osteoarthritis" },
+];
+
+const riskAlerts = [
+  {
+    tone: "warning" as const,
+    title: "Blood pressure trending up",
+    body: "Last 3 readings average 131/83. Review salt intake and evening medication timing.",
+    since: "3 days",
+  },
   {
     tone: "critical" as const,
-    title: "Settlement mismatch — DTCC batch 08:44",
-    body: "17 ETF trades pending reconciliation. Ops queue #A-2249.",
-    time: "2m ago",
-  },
-  {
-    tone: "warning" as const,
-    title: "10Y yield curve steepening",
-    body: "2s10s spread widened 6.4 bps in last hour. Review duration hedges.",
-    time: "11m ago",
+    title: "Possible interaction: Metformin + contrast dye",
+    body: "Upcoming CT scan on Aug 3. Hold metformin 48 hours after contrast per protocol.",
+    since: "Today",
   },
   {
     tone: "info" as const,
-    title: "Bloomberg feed reconnected",
-    body: "Primary market data feed restored after 42s outage.",
-    time: "24m ago",
-  },
-  {
-    tone: "success" as const,
-    title: "Compliance sweep passed",
-    body: "All 1,284 open positions cleared 4pm pre-close check.",
-    time: "38m ago",
-  },
-  {
-    tone: "warning" as const,
-    title: "Elevated redemption pressure",
-    body: "TLT saw 3.2× avg redemption volume in creation window.",
-    time: "1h ago",
-  },
-  {
-    tone: "info" as const,
-    title: "Fed minutes scheduled 14:00 ET",
-    body: "Risk desk on standby for volatility spike protocol.",
-    time: "1h ago",
+    title: "Knee pain above baseline",
+    body: "Osteoarthritis severity averaged 5.3 this week vs. 3.8 baseline. Consider PT follow-up.",
+    since: "This week",
   },
 ];
 
-function Dashboard() {
+function PatientDashboard() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="flex min-h-screen">
         <SideNav />
-        <div className="flex flex-1 flex-col lg:flex-row">
+        <div className="flex flex-1 flex-col xl:flex-row">
           <CenterPanel />
-          <AlertsPanel />
+          <AssistantPanel />
         </div>
       </div>
     </div>
@@ -163,17 +159,17 @@ function SideNav() {
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
       <div className="flex items-center gap-3 px-6 py-6">
         <div className="grid h-9 w-9 place-items-center rounded-md bg-primary text-primary-foreground">
-          <Activity className="h-5 w-5" />
+          <HeartPulse className="h-5 w-5" />
         </div>
         <div>
-          <p className="text-sm font-semibold tracking-tight">Meridian Capital</p>
-          <p className="text-xs text-muted-foreground">Ops Console v4.2</p>
+          <p className="text-sm font-semibold tracking-tight">CarePulse</p>
+          <p className="text-xs text-muted-foreground">Patient Companion</p>
         </div>
       </div>
 
       <nav className="flex-1 px-4 py-2">
         <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-          Workspace
+          Menu
         </p>
         <ul className="flex flex-col gap-1">
           {nav.map((item) => {
@@ -205,11 +201,11 @@ function SideNav() {
       <div className="border-t border-sidebar-border px-6 py-5">
         <div className="flex items-center gap-3">
           <div className="grid h-9 w-9 place-items-center rounded-full bg-secondary text-secondary-foreground text-xs font-semibold">
-            EM
+            MC
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">Elena Márquez</p>
-            <p className="truncate text-xs text-muted-foreground">Head of Trading</p>
+            <p className="truncate text-sm font-medium">{patient.name}</p>
+            <p className="truncate text-xs text-muted-foreground">Patient since 2017</p>
           </div>
         </div>
       </div>
@@ -219,13 +215,16 @@ function SideNav() {
 
 function CenterPanel() {
   return (
-    <main className="flex-1 px-8 py-8">
+    <main className="flex-1 px-6 py-6 lg:px-8 lg:py-8">
       <header className="flex flex-col gap-4 pb-8 md:flex-row md:items-center md:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Overview · Tuesday, Jul 28 2026
+            Patient Overview · {patient.dob}
           </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight">Investment Operations</h1>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight">{patient.name}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {patient.age} years · {patient.bloodType} · {patient.pronouns} · {patient.primaryDr}
+          </p>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -233,7 +232,7 @@ function CenterPanel() {
             className="flex min-h-12 items-center gap-2 rounded-md border border-border bg-card px-4 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
-            <span>Search tickers, desks, tickets…</span>
+            <span>Search records…</span>
           </button>
           <button
             type="button"
@@ -245,31 +244,41 @@ function CenterPanel() {
         </div>
       </header>
 
-      <section className="pb-10">
-        <SectionHeader
-          title="ETF Book"
-          caption="Consolidated ETF exposure across the Americas trading desk"
-          badge="Live"
-        />
-        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {etfMetrics.map((m) => (
-            <MetricCard key={m.label} metric={m} accent="chart-2" />
+      <section className="pb-8">
+        <SectionHeader title="Latest Vitals" caption="Compared to your 90-day baseline" badge="Today" />
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {vitals.map((v) => (
+            <VitalCard key={v.label} vital={v} />
           ))}
         </div>
       </section>
 
-      <section>
-        <SectionHeader
-          title="U.S. Bonds"
-          caption="U.S. Treasury desk — cash, futures and repo aggregates"
-          badge="Live"
-        />
-        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {bondMetrics.map((m) => (
-            <MetricCard key={m.label} metric={m} accent="primary" />
+      <section className="pb-8">
+        <SectionHeader title="Active Medications" caption="Current prescriptions and refill status" badge="4 active" />
+        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+          {medications.map((m) => (
+            <MedicationCard key={m.name} medication={m} />
           ))}
         </div>
       </section>
+
+      <div className="grid grid-cols-1 gap-8 pb-8 xl:grid-cols-2">
+        <section>
+          <SectionHeader title="Chronic Conditions" caption="Ongoing diagnoses and control status" badge="3 tracked" />
+          <div className="mt-5 flex flex-col gap-3">
+            {conditions.map((c) => (
+              <ConditionRow key={c.name} condition={c} />
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <SectionHeader title="Symptom Timeline" caption="Current symptoms vs. 30-day baseline" badge="7 entries" />
+          <div className="mt-5 rounded-lg border border-border bg-card p-4">
+            <SymptomTimeline />
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
@@ -290,94 +299,318 @@ function SectionHeader({
         <p className="mt-1 text-sm text-muted-foreground">{caption}</p>
       </div>
       <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-        <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--success)]" />
+        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
         {badge}
       </span>
     </div>
   );
 }
 
-function MetricCard({ metric, accent }: { metric: Metric; accent: "primary" | "chart-2" }) {
-  const DeltaIcon = metric.positive ? ArrowUpRight : ArrowDownRight;
+function VitalCard({ vital }: { vital: (typeof vitals)[number] }) {
+  const deltaPositive = vital.status === "good";
+  const DeltaIcon = deltaPositive ? ChevronDown : ChevronUp;
+  const statusColor = vital.status === "good" ? "text-success" : "text-warning";
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-ring/50">
-      <div
-        className={[
-          "absolute inset-x-0 top-0 h-px opacity-70",
-          accent === "primary" ? "bg-primary" : "bg-[color:var(--chart-2)]",
-        ].join(" ")}
-      />
-      {/* Header: label */}
-      <header className="px-6 pt-6">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {metric.label}
-        </p>
-      </header>
-
-      {/* Body: primary value */}
-      <div className="px-6 pt-3">
-        <p className="text-2xl font-semibold tabular-nums tracking-tight">{metric.value}</p>
+    <article className="rounded-lg border border-border bg-card p-4 transition-colors hover:border-ring/50">
+      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{vital.label}</p>
+      <div className="mt-2 flex items-baseline gap-2">
+        <span className={`text-2xl font-semibold tabular-nums tracking-tight ${statusColor}`}>{vital.value}</span>
+        <span className="text-sm text-muted-foreground">{vital.unit}</span>
       </div>
-
-      {/* Delta row */}
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-6 pt-4 pb-5 sm:flex sm:items-center sm:justify-between">
-        <span
-          className={[
-            "inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums",
-            metric.positive
-              ? "bg-[color:oklch(0.28_0.05_155)] text-[color:var(--success)]"
-              : "bg-[color:oklch(0.28_0.06_25)] text-[color:var(--destructive)]",
-          ].join(" ")}
-        >
+      <div className="mt-3 flex items-center gap-2 text-xs">
+        <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">
           <DeltaIcon className="h-3 w-3" />
-          {metric.delta}
+          {vital.delta}
         </span>
-        <span className="min-w-0 truncate text-xs text-muted-foreground sm:text-right">
-          {metric.sub}
-        </span>
+        <span className="text-muted-foreground">baseline {vital.baseline}</span>
       </div>
-
     </article>
   );
 }
 
-function AlertsPanel() {
+function MedicationCard({ medication }: { medication: (typeof medications)[number] }) {
   return (
-    <aside className="w-full shrink-0 border-t border-border bg-card/40 px-6 py-8 lg:sticky lg:top-0 lg:h-screen lg:w-96 lg:overflow-y-auto lg:border-l lg:border-t-0">
-      <div className="flex items-center justify-between pb-6">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-primary" />
-          <h2 className="text-sm font-semibold tracking-tight">System Alerts</h2>
+    <article className="flex flex-col rounded-lg border border-border bg-card p-4 transition-colors hover:border-ring/50">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-sm font-semibold text-foreground">{medication.name}</p>
+          <p className="text-xs text-muted-foreground">{medication.dose}</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[color:oklch(0.28_0.06_25)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--destructive)]">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[color:var(--destructive)]" />
-          Live
+        <span className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-foreground">
+          {medication.remaining}
         </span>
       </div>
+      <p className="mt-3 text-xs text-muted-foreground">{medication.schedule}</p>
+      <div className="mt-auto pt-3">
+        <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{medication.type}</span>
+      </div>
+    </article>
+  );
+}
 
-      <ul className="flex flex-col gap-3">
-        {alerts.map((a, i) => (
-          <AlertRow key={i} {...a} />
+function ConditionRow({ condition }: { condition: (typeof conditions)[number] }) {
+  return (
+    <div className="flex items-start justify-between rounded-lg border border-border bg-card p-4">
+      <div>
+        <p className="text-sm font-semibold text-foreground">{condition.name}</p>
+        <p className="text-xs text-muted-foreground">{condition.note}</p>
+      </div>
+      <div className="text-right">
+        <p className="text-xs text-muted-foreground">Since {condition.since}</p>
+        <span
+          className={[
+            "mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium",
+            condition.control === "managed"
+              ? "bg-success/15 text-success"
+              : "bg-warning/15 text-warning",
+          ].join(" ")}
+        >
+          {condition.control}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function SymptomTimeline() {
+  const max = 10;
+  const labels = symptoms.map((s) => s.date);
+  const values = symptoms.map((s) => s.severity);
+  const baseline = 3.8;
+  const width = 100;
+  const height = 48;
+  const padding = 4;
+  const barWidth = (width - padding * 2) / values.length;
+  const baselineY = height - padding - ((baseline / max) * (height - padding * 2));
+
+  return (
+    <div>
+      <div className="flex items-center justify-between pb-3">
+        <div className="flex items-center gap-2">
+          <span className="h-3 w-3 rounded-full bg-primary" />
+          <span className="text-xs text-muted-foreground">Severity</span>
+          <span className="ml-3 h-px w-4 border-t border-dashed border-muted-foreground" />
+          <span className="text-xs text-muted-foreground">Baseline {baseline.toFixed(1)}</span>
+        </div>
+        <span className="text-xs text-muted-foreground">30 days</span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-32 w-full overflow-visible" aria-label="Symptom severity timeline">
+        <line
+          x1={padding}
+          y1={baselineY}
+          x2={width - padding}
+          y2={baselineY}
+          stroke="currentColor"
+          strokeDasharray="2 2"
+          className="text-muted-foreground/50"
+        />
+        {values.map((v, i) => {
+          const x = padding + i * barWidth + barWidth * 0.15;
+          const barW = barWidth * 0.7;
+          const h = (v / max) * (height - padding * 2);
+          const y = height - padding - h;
+          return (
+            <rect
+              key={i}
+              x={x}
+              y={y}
+              width={barW}
+              height={h}
+              rx={2}
+              className="fill-primary/80"
+            />
+          );
+        })}
+      </svg>
+      <div className="mt-2 flex justify-between px-1">
+        {labels.map((l, i) => (
+          <span key={i} className="text-[10px] text-muted-foreground">
+            {l}
+          </span>
+        ))}
+      </div>
+      <ul className="mt-4 flex flex-col gap-2">
+        {symptoms.slice(0, 3).map((s, i) => (
+          <li key={i} className="flex items-center justify-between text-xs">
+            <span className="text-foreground">
+              {s.time} · {s.symptom}
+            </span>
+            <span className="text-muted-foreground">{s.note}</span>
+          </li>
         ))}
       </ul>
+    </div>
+  );
+}
 
-      <div className="mt-8 rounded-lg border border-border bg-background/50 p-4 text-xs text-muted-foreground">
-        Alerts stream from the Meridian Ops bus. Escalations auto-route to on-call desks per policy MC-OPS-14.
+function AssistantPanel() {
+  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat" }), []);
+  const { messages, status, sendMessage, stop } = useChat({
+    id: "carepulse-assistant",
+    transport,
+    onError: (err) => {
+      console.error("Chat error:", err);
+    },
+  });
+
+  const isLoading = status === "submitted" || status === "streaming";
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const [summary, setSummary] = useState<string | null>(null);
+  const [showSummary, setShowSummary] = useState(false);
+  const summarizeFn = useServerFn(summarizeForCareTeam);
+
+  const handleSubmit = async (text: string) => {
+    if (!text.trim() || isLoading) return;
+    await sendMessage({ text: text.trim() });
+    setTimeout(() => textareaRef.current?.focus(), 0);
+  };
+
+  const handleEscalate = async () => {
+    const history = messages
+      .filter((m) => m.role === "user" || m.role === "assistant")
+      .map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.parts.filter((p) => p.type === "text").map((p) => p.text).join(""),
+      }));
+    const result = await summarizeFn({ messages: history });
+    setSummary(result.summary);
+    setShowSummary(true);
+  };
+
+  return (
+    <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card/40 xl:sticky xl:top-0 xl:h-screen xl:w-[420px] xl:border-l xl:border-t-0">
+      <div className="border-b border-border px-5 py-4">
+        <div className="flex items-center gap-2">
+          <div className="grid h-8 w-8 place-items-center rounded-md bg-primary/15 text-primary">
+            <Stethoscope className="h-4 w-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight">Clara, Triage Assistant</h2>
+            <p className="text-xs text-muted-foreground">AI-powered · Not a substitute for medical advice</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-5 py-4">
+        <SectionHeaderInline title="Risk Alerts" />
+        <div className="mt-3 flex flex-col gap-3">
+          {riskAlerts.map((a, i) => (
+            <RiskAlertRow key={i} {...a} />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col overflow-hidden px-5 pb-5">
+        <SectionHeaderInline title="Conversation" />
+        <div className="mt-3 flex flex-1 flex-col overflow-hidden rounded-lg border border-border bg-background">
+          <PromptInputProvider>
+            <Conversation className="flex-1">
+              <ConversationContent className="p-4">
+                {messages.length === 0 ? (
+                  <ConversationEmptyState
+                    icon={<Sparkles className="h-6 w-6" />}
+                    title="How can I help today?"
+                    description="Tell me about symptoms, side effects, or how you're feeling."
+                  />
+                ) : (
+                  messages.map((message) => (
+                    <Message key={message.id} from={message.role}>
+                      <MessageContent>
+                        <MessageResponse>{message.parts.map((part) => (part.type === "text" ? part.text : "")).join("")}</MessageResponse>
+                      </MessageContent>
+                      {message.role === "assistant" && (
+                        <MessageToolbar>
+                          <MessageActions>
+                            <MessageAction label="Copy" tooltip="Copy response">
+                              <CopyButton text={message.parts.map((part) => (part.type === "text" ? part.text : "")).join("")} />
+                            </MessageAction>
+                          </MessageActions>
+                        </MessageToolbar>
+                      )}
+                    </Message>
+                  ))
+                )}
+                {isLoading && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Shimmer as="span">Clara is reviewing your update</Shimmer>
+                  </div>
+                )}
+              </ConversationContent>
+              <ConversationScrollButton />
+            </Conversation>
+
+            <div className="border-t border-border p-3">
+              <PromptInput
+                onSubmit={({ text }) => handleSubmit(text)}
+                className="bg-card"
+              >
+                <PromptInputTextarea
+                  ref={textareaRef}
+                  placeholder="Update Clara on symptoms, meds, or mood…"
+                  className="min-h-16"
+                />
+                <PromptInputFooter className="justify-between">
+                  <span className="text-xs text-muted-foreground">Press Enter to send</span>
+                  <div className="flex items-center gap-2">
+                    <PromptInputSubmit status={status} onStop={stop} />
+                  </div>
+                </PromptInputFooter>
+              </PromptInput>
+            </div>
+          </PromptInputProvider>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleEscalate}
+          disabled={messages.length === 0 || isLoading}
+          className="mt-4 inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-md bg-destructive text-sm font-medium text-destructive-foreground transition-colors hover:bg-destructive/90 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Phone className="h-4 w-4" />
+          Escalate to Care Team
+        </button>
+
+        {showSummary && summary && (
+          <div className="mt-4 rounded-lg border border-border bg-card p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold">Care Team Summary</p>
+              <button
+                type="button"
+                onClick={() => setShowSummary(false)}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Hide
+              </button>
+            </div>
+            <p className="mt-2 max-h-40 overflow-y-auto text-xs leading-relaxed text-muted-foreground scrollbar-thin">
+              {summary}
+            </p>
+          </div>
+        )}
       </div>
     </aside>
   );
 }
 
-function AlertRow({
+function SectionHeaderInline({ title }: { title: string }) {
+  return (
+    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+      {title}
+    </h3>
+  );
+}
+
+function RiskAlertRow({
   tone,
   title,
   body,
-  time,
+  since,
 }: {
-  tone: "critical" | "warning" | "info" | "success";
+  tone: "critical" | "warning" | "info";
   title: string;
   body: string;
-  time: string;
+  since: string;
 }) {
   const map = {
     critical: {
@@ -393,42 +626,50 @@ function AlertRow({
       label: "Warning",
     },
     info: {
-      Icon: Info,
+      Icon: Stethoscope,
       color: "var(--info)",
       bg: "oklch(0.28 0.05 230)",
       label: "Info",
     },
-    success: {
-      Icon: CheckCircle2,
-      color: "var(--success)",
-      bg: "oklch(0.28 0.05 155)",
-      label: "OK",
-    },
   }[tone];
   const { Icon } = map;
   return (
-    <li className="rounded-lg border border-border bg-card p-4">
-      <div className="flex items-start gap-3">
+    <div className="rounded-lg border border-border bg-card p-3">
+      <div className="flex items-start gap-2.5">
         <span
-          className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md"
-          style={{ backgroundColor: `color-mix(in oklch, ${map.bg} 100%, transparent)` }}
+          className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md"
+          style={{ backgroundColor: map.bg }}
         >
-          <Icon className="h-3.5 w-3.5" style={{ color: `var(--${tone === "critical" ? "destructive" : tone === "warning" ? "warning" : tone === "info" ? "info" : "success"})` }} />
+          <Icon className="h-3.5 w-3.5" style={{ color: map.color }} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[10px] font-semibold uppercase tracking-widest"
-              style={{ color: map.color }}
-            >
+            <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: map.color }}>
               {map.label}
             </span>
-            <span className="text-[11px] text-muted-foreground">{time}</span>
+            <span className="text-[10px] text-muted-foreground">{since}</span>
           </div>
-          <p className="mt-1 text-sm font-medium leading-snug text-foreground">{title}</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{body}</p>
+          <p className="mt-0.5 text-sm font-medium leading-snug text-foreground">{title}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{body}</p>
         </div>
       </div>
-    </li>
+    </div>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+      className="text-xs text-muted-foreground hover:text-foreground"
+    >
+      {copied ? "Copied" : "Copy"}
+    </button>
   );
 }
