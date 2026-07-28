@@ -473,7 +473,7 @@ function AssistantPanel() {
         role: m.role as "user" | "assistant",
         content: m.parts.filter((p) => p.type === "text").map((p) => p.text).join(""),
       }));
-    const result = await summarizeFn({ messages: history });
+    const result = await summarizeFn({ data: { messages: history } });
     setSummary(result.summary);
     setShowSummary(true);
   };
