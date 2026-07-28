@@ -5,6 +5,7 @@ import {
   Landmark,
   Wallet,
   ShieldCheck,
+  BadgeCheck,
   Users,
   FileBarChart,
   Settings,
@@ -55,20 +56,64 @@ type Metric = {
   delta: string;
   positive: boolean;
   sub: string;
+  compliance?: {
+    label: string;
+    detail: string;
+  };
 };
 
 const etfMetrics: Metric[] = [
-  { label: "AUM — ETF Book", value: "$48.24B", delta: "+2.14%", positive: true, sub: "vs prior close" },
-  { label: "Net Inflows (24h)", value: "$312.8M", delta: "+18.6%", positive: true, sub: "412 tickets" },
-  { label: "Avg Spread (bps)", value: "3.7", delta: "-0.4", positive: true, sub: "SPY, IVV, VOO basket" },
-  { label: "Tracking Error", value: "0.09%", delta: "+0.01%", positive: false, sub: "30d rolling" },
+  {
+    label: "AUM — ETF Book",
+    value: "$48.24B",
+    delta: "+2.14%",
+    positive: true,
+    sub: "vs prior close",
+    compliance: { label: "FDIC Insured", detail: "Cash sweep · Cert #34291" },
+  },
+  {
+    label: "Net Inflows (24h)",
+    value: "$312.8M",
+    delta: "+18.6%",
+    positive: true,
+    sub: "412 tickets",
+    compliance: { label: "FDIC Insured", detail: "Custody leg · Cert #34291" },
+  },
+  {
+    label: "Avg Spread (bps)",
+    value: "3.7",
+    delta: "-0.4",
+    positive: true,
+    sub: "SPY, IVV, VOO basket",
+    compliance: { label: "FDIC Insured", detail: "Settlement float" },
+  },
 ];
 
 const bondMetrics: Metric[] = [
-  { label: "UST Holdings", value: "$21.06B", delta: "+0.42%", positive: true, sub: "notional par" },
-  { label: "10Y Yield", value: "4.318%", delta: "-3.2 bps", positive: true, sub: "since 09:30 ET" },
-  { label: "Duration", value: "6.42 yrs", delta: "+0.08", positive: false, sub: "portfolio weighted" },
-  { label: "Auction Coverage", value: "2.61x", delta: "+0.14", positive: true, sub: "7Y note, today" },
+  {
+    label: "UST Holdings",
+    value: "$21.06B",
+    delta: "+0.42%",
+    positive: true,
+    sub: "notional par",
+    compliance: { label: "FDIC Insured", detail: "Backed by U.S. Treasury" },
+  },
+  {
+    label: "10Y Yield",
+    value: "4.318%",
+    delta: "-3.2 bps",
+    positive: true,
+    sub: "since 09:30 ET",
+    compliance: { label: "FDIC Insured", detail: "Reference rate · UST curve" },
+  },
+  {
+    label: "Auction Coverage",
+    value: "2.61x",
+    delta: "+0.14",
+    positive: true,
+    sub: "7Y note, today",
+    compliance: { label: "FDIC Insured", detail: "Primary dealer clearing" },
+  },
 ];
 
 const alerts = [
@@ -209,7 +254,7 @@ function CenterPanel() {
           caption="Consolidated ETF exposure across the Americas trading desk"
           badge="Live"
         />
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {etfMetrics.map((m) => (
             <MetricCard key={m.label} metric={m} accent="chart-2" />
           ))}
@@ -222,7 +267,7 @@ function CenterPanel() {
           caption="U.S. Treasury desk — cash, futures and repo aggregates"
           badge="Live"
         />
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {bondMetrics.map((m) => (
             <MetricCard key={m.label} metric={m} accent="primary" />
           ))}
@@ -258,21 +303,30 @@ function SectionHeader({
 function MetricCard({ metric, accent }: { metric: Metric; accent: "primary" | "chart-2" }) {
   const DeltaIcon = metric.positive ? ArrowUpRight : ArrowDownRight;
   return (
-    <article className="group relative overflow-hidden rounded-lg border border-border bg-card p-6 transition-colors hover:border-ring/50">
+    <article className="group relative flex flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-ring/50">
       <div
         className={[
           "absolute inset-x-0 top-0 h-px opacity-70",
           accent === "primary" ? "bg-primary" : "bg-[color:var(--chart-2)]",
         ].join(" ")}
       />
-      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        {metric.label}
-      </p>
-      <p className="mt-3 text-2xl font-semibold tabular-nums tracking-tight">{metric.value}</p>
-      <div className="mt-4 flex items-center justify-between">
+      {/* Header: label */}
+      <header className="px-6 pt-6">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          {metric.label}
+        </p>
+      </header>
+
+      {/* Body: primary value */}
+      <div className="px-6 pt-3">
+        <p className="text-2xl font-semibold tabular-nums tracking-tight">{metric.value}</p>
+      </div>
+
+      {/* Delta row */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-6 pt-4 pb-5 sm:flex sm:items-center sm:justify-between">
         <span
           className={[
-            "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums",
+            "inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums",
             metric.positive
               ? "bg-[color:oklch(0.28_0.05_155)] text-[color:var(--success)]"
               : "bg-[color:oklch(0.28_0.06_25)] text-[color:var(--destructive)]",
@@ -281,8 +335,27 @@ function MetricCard({ metric, accent }: { metric: Metric; accent: "primary" | "c
           <DeltaIcon className="h-3 w-3" />
           {metric.delta}
         </span>
-        <span className="text-xs text-muted-foreground">{metric.sub}</span>
+        <span className="min-w-0 truncate text-xs text-muted-foreground sm:text-right">
+          {metric.sub}
+        </span>
       </div>
+
+      {/* Footer: compliance badge */}
+      {metric.compliance && (
+        <footer className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border bg-background/40 px-6 py-3">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[color:oklch(0.28_0.05_155)]">
+            <BadgeCheck className="h-4 w-4 text-[color:var(--success)]" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold tracking-tight text-foreground">
+              {metric.compliance.label}
+            </p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {metric.compliance.detail}
+            </p>
+          </div>
+        </footer>
+      )}
     </article>
   );
 }
