@@ -483,7 +483,7 @@ function AssistantPanel() {
   };
 
   return (
-    <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card/40 xl:sticky xl:top-0 xl:h-screen xl:overflow-hidden xl:w-[420px] xl:border-l xl:border-t-0">
+    <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card/40 xl:sticky xl:top-0 xl:max-h-screen xl:overflow-y-auto xl:overflow-x-hidden xl:w-[420px] xl:border-l xl:border-t-0 scrollbar-thin">
       <div className="border-b border-border px-5 py-4">
         <div className="flex items-center gap-2">
           <div className="grid h-8 w-8 place-items-center rounded-md bg-primary/15 text-primary">
