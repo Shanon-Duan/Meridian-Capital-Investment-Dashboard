@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Investment Operations Console — Meridian Capital" },
       {
         property: "og:description",
-        content: "Real-time ETF and U.S. Bond metrics with live system alerts.",
+        content: "Monitor ETF exposure, U.S. Treasury bond positions and live operational alerts in one enterprise console.",
       },
     ],
   }),
