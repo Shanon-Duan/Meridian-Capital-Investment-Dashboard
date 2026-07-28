@@ -5,7 +5,6 @@ import {
   Landmark,
   Wallet,
   ShieldCheck,
-  BadgeCheck,
   Users,
   FileBarChart,
   Settings,
@@ -56,10 +55,6 @@ type Metric = {
   delta: string;
   positive: boolean;
   sub: string;
-  compliance?: {
-    label: string;
-    detail: string;
-  };
 };
 
 const etfMetrics: Metric[] = [
@@ -69,7 +64,6 @@ const etfMetrics: Metric[] = [
     delta: "+2.14%",
     positive: true,
     sub: "vs prior close",
-    compliance: { label: "FDIC Insured", detail: "Cash sweep · Cert #34291" },
   },
   {
     label: "Net Inflows (24h)",
@@ -77,7 +71,6 @@ const etfMetrics: Metric[] = [
     delta: "+18.6%",
     positive: true,
     sub: "412 tickets",
-    compliance: { label: "FDIC Insured", detail: "Custody leg · Cert #34291" },
   },
   {
     label: "Avg Spread (bps)",
@@ -85,7 +78,6 @@ const etfMetrics: Metric[] = [
     delta: "-0.4",
     positive: true,
     sub: "SPY, IVV, VOO basket",
-    compliance: { label: "FDIC Insured", detail: "Settlement float" },
   },
 ];
 
@@ -96,7 +88,6 @@ const bondMetrics: Metric[] = [
     delta: "+0.42%",
     positive: true,
     sub: "notional par",
-    compliance: { label: "FDIC Insured", detail: "Backed by U.S. Treasury" },
   },
   {
     label: "10Y Yield",
@@ -104,7 +95,6 @@ const bondMetrics: Metric[] = [
     delta: "-3.2 bps",
     positive: true,
     sub: "since 09:30 ET",
-    compliance: { label: "FDIC Insured", detail: "Reference rate · UST curve" },
   },
   {
     label: "Auction Coverage",
@@ -112,7 +102,6 @@ const bondMetrics: Metric[] = [
     delta: "+0.14",
     positive: true,
     sub: "7Y note, today",
-    compliance: { label: "FDIC Insured", detail: "Primary dealer clearing" },
   },
 ];
 
@@ -348,22 +337,6 @@ function MetricCard({ metric, accent }: { metric: Metric; accent: "primary" | "c
         </span>
       </div>
 
-      {/* Footer: compliance badge */}
-      {metric.compliance && (
-        <footer className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border bg-background/40 px-6 py-3">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[color:oklch(0.28_0.05_155)]">
-            <BadgeCheck className="h-4 w-4 text-[color:var(--success)]" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold tracking-tight text-foreground">
-              {metric.compliance.label}
-            </p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              {metric.compliance.detail}
-            </p>
-          </div>
-        </footer>
-      )}
     </article>
   );
 }
