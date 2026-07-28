@@ -456,6 +456,10 @@ function AssistantPanel() {
   const isLoading = status === "submitted" || status === "streaming";
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  useEffect(() => {
+    textareaRef.current?.focus();
+  }, []);
+
   const [summary, setSummary] = useState<string | null>(null);
   const [showSummary, setShowSummary] = useState(false);
   const summarizeFn = useServerFn(summarizeForCareTeam);
