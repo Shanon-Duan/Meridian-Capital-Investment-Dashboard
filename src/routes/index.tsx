@@ -52,6 +52,7 @@ import {
   PromptInputProvider,
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
+import { DataFreshnessMonitor } from "@/components/data-freshness-monitor";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -250,6 +251,8 @@ function CenterPanel() {
           </button>
         </div>
       </header>
+
+      <DataFreshnessMonitor />
 
       <section className="pb-8">
         <SectionHeader title="Latest Vitals" caption="Compared to your 90-day baseline" badge="Today" />
