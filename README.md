@@ -1,4 +1,4 @@
-# CarePlus
+# Meridian Capital
 
 A three-pane responsive enterprise investment dashboard. Left panel: sticky global navigation. Center panel: summary metrics cards for ETFs and U.S. Bonds. Right panel: live system alerts. Use strict padding values and a dark slate palette.
 
